@@ -1,9 +1,9 @@
 @echo off
 :: ================================================================
-:: osu autoplay (set 1) - one-click launcher
-:: Starts osu!, Tosu, and set 1 (mainV1.py) in the correct order.
-:: After launching, press Q in the console window when the music starts
-:: to arm/sync the bot. Press W to stop.
+:: Glide for osu!lazer - one-click launcher
+:: Starts osu!, Tosu, and the Glide bot (mainV1.py) in order.
+:: After launching, press Q when the music starts to arm/sync.
+:: Press W to stop at any time.
 :: ================================================================
 
 setlocal enabledelayedexpansion
@@ -11,8 +11,8 @@ setlocal enabledelayedexpansion
 :: --- Paths (edit if your install locations differ) ---
 set "OSU_EXE=C:\Users\apurv\AppData\Local\osulazer\osu!.exe"
 set "TOSU_EXE=C:\Users\apurv\Downloads\tosu\tosu.exe"
-set "SET1_DIR=C:\Users\apurv\Downloads\osu-relax-v1.3.0"
-set "SET1_EXE=mainV1.py"
+set "GLIDE_DIR=C:\Users\apurv\Downloads\osu-relax-v1.3.0"
+set "GLIDE_EXE=mainV1.py"
 
 echo ============================================
 echo  osu autoplay (set 1) - one-click launcher
@@ -58,17 +58,17 @@ exit /b 1
 :tosu_ready
 echo [*] Tosu is ready.
 
-:: --- 4. Start set 1 (mainV1.py) ---
-echo [*] Starting osu autoplay (set 1)...
-cd /d "%SET1_DIR%"
-start pythonw "%SET1_EXE%"
+:: --- 4. Start Glide for osu!lazer (mainV1.py) ---
+echo [*] Starting Glide for osu!lazer...
+cd /d "%GLIDE_DIR%"
+start pythonw "%GLIDE_EXE%"
 
 echo.
 echo ============================================
 echo  All started!
-echo   - osu!        : running
-echo   - Tosu        : running (localhost:24050)
-echo   - set 1       : running (mainV1.py)
+echo   - osu!            : running
+echo   - Tosu           : running (localhost:24050)
+echo   - Glide for osu!lazer : running (mainV1.py)
 echo.
 echo  NEXT STEP:
 echo   1. Load a map in osu!

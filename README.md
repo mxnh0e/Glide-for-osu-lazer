@@ -1,4 +1,4 @@
-# osu autoplay
+# Glide for osu!lazer
 
 Personal cursor + key driver for osu!lazer. Reads the live map and clock from
 Tosu, then moves the cursor and taps notes on your behalf.
@@ -23,6 +23,14 @@ matches — check osu!'s terms before running it online.
 |`.gitignore`|Ignores caches, logs, and IDE folders|
 
 ## Getting it running
+
+Tosu is required — it reads the live map and clock from osu!lazer and serves
+them over WebSocket on `localhost:24050`.
+
+- Download Tosu: https://github.com/tosuapp/tosu/releases/download/v4.19.2/tosu-windows-v4.19.2.zip
+- Tosu project: https://github.com/tosuapp/tosu
+
+Extract the archive and run `tosu.exe` before starting Glide.
 
 1. Open osu!lazer and select a map.
 2. Start Tosu so its WebSocket listens on `localhost:24050`.

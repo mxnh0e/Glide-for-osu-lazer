@@ -13,7 +13,7 @@ import time
 import websocket
 import keyboard
 
-RELEASE_NAME = "osu autoplay"
+RELEASE_NAME = "Glide for osu!lazer"
 RELEASE_VERSION = "1.3.0"
 
 ULONG_PTR = ctypes.c_ulonglong if ctypes.sizeof(ctypes.c_void_p) == 8 else ctypes.c_ulong
