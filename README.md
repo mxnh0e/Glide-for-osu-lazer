@@ -1,34 +1,58 @@
-# osu!relax V1 movement build (v1.3.0)
+# osu autoplay
 
-Windows-only osu!lazer input automation. It reads the current beatmap and live
-clock from Tosu and sends cursor and key input. **Do not use in ranked or
-multiplayer games; check osu!'s rules before using.**
+Personal cursor + key driver for osu!lazer. Reads the live map and clock from
+Tosu, then moves the cursor and taps notes on your behalf.
 
-## Setup
+This is a single-player practice tool. Do not use it in ranked or multiplayer
+matches — check osu!'s terms before running it online.
 
-Install Python 3.8 or newer. Before starting, check and edit the settings at
-the top of `mainV1.py`, especially your display/playfield dimensions and timing
-values. Install the Python dependencies once:
+## What it does
 
-```powershell
-python -m pip install -r requirements.txt
-```
+- Follows the current beatmap object-by-object using Tosu's WebSocket
+- Moves the cursor ahead of each note with a slight humanised arc
+- Taps Z/X on circles and slider heads, holds through sliders and spinners
+- Syncs when you press Q mid-song; cancels with W
 
-Start each run in this order:
+## Folder contents
 
-1. Open osu!lazer and get ready to play a map.
-2. Open `tosu.exe` and make sure its WebSocket is available at
-   `localhost:24050`.
-3. From this folder, run `python mainV1.py`.
-4. When the music starts, press **Q** to arm and sync the run.
+|File|Purpose|
+|----|-------|
+|`mainV1.py`|The bot itself — read the settings block at the top before running|
+|`launch_set1.bat`|One-click starter: opens osu!, Tosu, then the bot|
+|`requirements.txt`|Python deps (websocket-client, keyboard)|
+|`.gitignore`|Ignores caches, logs, and IDE folders|
 
-Tosu must be able to locate the selected `.osu` file in your songs folder.
+## Getting it running
 
-## Controls and timing
+1. Open osu!lazer and select a map.
+2. Start Tosu so its WebSocket listens on `localhost:24050`.
+3. Double-click `launch_set1.bat` (or run `python mainV1.py` directly).
+4. When the music starts, press **Q** to arm and sync.
+5. Press **W** any time to stop.
 
-- Press **W** to cancel or stop.
-- If timing is off, adjust `GAME_OFFSET_MS` for that song. Sync is not perfect;
-  the 16 ms map-delay compensation is a starting point, not a guarantee.
+## Things you can tune
 
-The script uses `z` and `x` for note input by default. Cursor scale is fixed at
-1.0. See `LICENSE` for license terms.
+Edit the constants near the top of `mainV1.py`:
+
+|Constant|What it changes|
+|--------|---------------|
+|`GAME_OFFSET_MS`|Global timing nudge — negative = earlier|
+|`MOVE_TREMOR_PX`|How much the cursor drifts while moving|
+|`ARC_AMPLITUDE`|Curve bow on long relaxed jumps|
+|`MOVE_FRAME_MS`|Cursor update rate (lower = smoother)|
+|`HUMAN_MOVE` / `HUMAN_TAP`|Turn easing / jitter on or off|
+
+## Controls
+
+|Key|Action|
+|---|------|
+|Q|Arm / sync when the song starts|
+|W|Cancel or stop the run|
+
+The bot reads hit objects from Tosu, so Tosu must be able to find your selected `.osu` file in your songs folder.
+
+## Notes
+
+- Cursor scale is fixed at 1.0 (1920×1080 playfield mapping).
+- Default tap keys are Z and X.
+- Sync is approximate per song — adjust `GAME_OFFSET_MS` if notes feel early or late.
