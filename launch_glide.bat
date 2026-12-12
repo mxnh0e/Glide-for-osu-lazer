@@ -1,7 +1,10 @@
 @echo off
 :: ================================================================
-:: Glide for osu!lazer - universal one-click launcher
-:: Auto-detects osu!lazer and Tosu, then starts the Glide bot.
+:: Glide for osu!lazer - one-click launcher
+::
+:: EDIT THESE PATHS if your install is elsewhere:
+::   OSU_EXE    -> your osu!.exe  (known: C:\Users\apurv\AppData\Local\osulazer\osu!.exe)
+::   TOSU_EXE   -> your tosu.exe  (known: C:\Users\apurv\Downloads\tosu\tosu.exe)
 ::
 :: Controls in-game:
 ::   Q = PERFECT mode (bot plays accurately)
@@ -9,69 +12,43 @@
 ::   W = stop the bot
 :: ================================================================
 
-setlocal enabledelayedexpansion
+setlocal disabledelayedexpansion
 
 echo ============================================
 echo  Glide for osu!lazer - one-click launcher
 echo ============================================
 echo.
 
-:: --- Auto-detect osu!lazer ---
-set "OSU_EXE="
-for %%p in (
-    "!LOCALAPPDATA!\osulazer\osu^!.exe"
-    "!LOCALAPPDATA!\osulazer\current\osu^!.exe"
-    "%ProgramFiles%\osu!\osu^!.exe"
-    "%ProgramFiles(x86)%\osu!\osu^!.exe"
-    "!USERPROFILE!\osu!\osu^!.exe"
-    "C:\osu!\osu^!.exe"
-) do (
-    if exist "%%p" (
-        set "OSU_EXE=%%p"
-        goto :osu_found
-    )
+:: --- Paths (edit if needed) ---
+set "OSU_EXE=C:\Users\apurv\AppData\Local\osulazer\osu!.exe"
+set "TOSU_EXE=C:\Users\apurv\Downloads\tosu\tosu.exe"
+
+if not exist "%OSU_EXE%" (
+    echo [X] osu!.exe not found at:
+    echo     %OSU_EXE%
+    echo.
+    echo     Edit launch_glide.bat and fix OSU_EXE.
+    pause
+    exit /b 1
 )
+echo [OK] Found osu! at %OSU_EXE%
 
-echo [!] Could not find osu^!.exe automatically.
-echo     Please edit launch_glide.bat and set OSU_EXE to your osu!lazer path.
-pause
-exit /b 1
-
-:osu_found
-echo [*] Found osu! at %OSU_EXE%
-
-:: --- Auto-detect Tosu ---
-set "TOSU_EXE="
-for %%p in (
-    "!USERPROFILE!\Downloads\tosu\tosu.exe"
-    "!LOCALAPPDATA!\Programs\tosu\tosu.exe"
-    "%ProgramFiles%\tosu\tosu.exe"
-    "%ProgramFiles(x86)%\tosu\tosu.exe"
-    "!USERPROFILE!\tosu\tosu.exe"
-    "C:\tosu\tosu.exe"
-    "%CD%\tosu.exe"
-) do (
-    if exist "%%p" (
-        set "TOSU_EXE=%%p"
-        goto :tosu_found
-    )
+if not exist "%TOSU_EXE%" (
+    echo [X] Tosu not found at:
+    echo     %TOSU_EXE%
+    echo.
+    echo     Download Tosu: https://github.com/tosuapp/tosu/releases
+    echo     Then edit launch_glide.bat and fix TOSU_EXE.
+    pause
+    exit /b 1
 )
+echo [OK] Found Tosu at %TOSU_EXE%
 
-echo [!] Could not find Tosu automatically.
-echo     Download Tosu from: https://github.com/tosuapp/tosu/releases
-echo     Then edit launch_glide.bat and set TOSU_EXE to your tosu.exe path.
-pause
-exit /b 1
-
-:tosu_found
-echo [*] Found Tosu at %TOSU_EXE%
-
-:: --- Set Glide directory ---
 set "GLIDE_DIR=%~dp0"
 set "GLIDE_EXE=mainV1.py"
 
 if not exist "%GLIDE_DIR%%GLIDE_EXE%" (
-    echo [!] mainV1.py not found next to this launcher.
+    echo [X] mainV1.py not found next to this launcher.
     pause
     exit /b 1
 )
@@ -86,22 +63,20 @@ start "" "%TOSU_EXE%"
 
 :: --- 3. Wait for Tosu WebSocket ---
 echo [*] Waiting for Tosu to be ready (localhost:24050)...
-set "READY=0"
 for /L %%i in (1,1,40) do (
     curl -s http://127.0.0.1:24050/ >nul 2>&1
-    if !errorlevel! equ 0 (
-        set "READY=1"
+    if errorlevel 0 (
         goto :tosu_ready
     )
     timeout /t 1 >nul
 )
-echo [!] Tosu did not respond on port 24050 after 40 seconds.
+echo [X] Tosu did not respond on port 24050 after 40 seconds.
 echo     Make sure Tosu is running and its WebSocket is enabled.
 pause
 exit /b 1
 
 :tosu_ready
-echo [*] Tosu is ready.
+echo [OK] Tosu is ready.
 
 :: --- 4. Start Glide ---
 echo [*] Starting Glide for osu!lazer...
