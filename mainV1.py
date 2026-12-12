@@ -86,15 +86,28 @@ HUMAN_MOVE = True
 HUMAN_TAP  = True
 
 # --- tapping ---
-TAP_SIGMA_MS          = 5.0    # random timing error (std dev, ms)
-TAP_EARLY_BIAS_MS     = 0.5    # roughly on the beat, a touch late on average
-TAP_MAX_JITTER_MS     = 12.0   # hard cap on the random timing error
+TAP_SIGMA_MS          = 1.5    # random timing error (std dev, ms) - tight for perfect mode
+TAP_EARLY_BIAS_MS     = -1.0   # tap 1ms early to offset input latency
+TAP_MAX_JITTER_MS     = 4.0    # hard cap on the random timing error
 TAP_HOLD_MEAN_MS      = 52.0   # how long a finger stays down on a circle
 TAP_HOLD_SIGMA_MS     = 11.0
 TAP_HOLD_MIN_MS       = 28.0
 TAP_HOLD_MAX_MS       = 85.0
 TAP_SAME_KEY_CHANCE   = 0.06   # chance of reusing the same finger (no strict alternation)
 TAP_HOLD_NEEDS_GAP_MS = 120.0  # only use long holds when the next note is far enough away
+
+# --- imperfect mode (E key) ---
+# Base probabilities are very low - easy parts should be nearly perfect.
+# Difficulty multiplier scales them up on fast/tight patterns.
+IMPERFECT_BASE_MISS_CHANCE      = 0.005   # 0.5% base chance to miss a note
+IMPERFECT_BASE_TIMING_CHANCE    = 0.02    # 2% base chance of timing mess-up
+IMPERFECT_BASE_HOLD_CHANCE      = 0.03    # 3% base chance of hold mess-up
+IMPERFECT_STREAM_MULT           = 3.0     # multiplier on streams (gap < 100ms)
+IMPERFECT_JUMP_MULT             = 2.0     # multiplier on fast jumps (dist > 150px, gap < 200ms)
+IMPERFECT_MAX_MISS_CHANCE       = 0.15    # cap so even hard parts don't miss half the notes
+IMPERFECT_TIMING_MAX_MS         = 50.0    # timing mess-ups are ±50ms max (not ±120ms)
+IMPERFECT_HOLD_SHORT_MS         = 15.0    # hold too short
+IMPERFECT_HOLD_LONG_MS          = 200.0   # hold too long
 
 # --- cursor movement ---
 MOVE_TREMOR_PX        = 0.45   # subtle hand drift (screen px); was 1.3 and read as shake
@@ -857,13 +870,6 @@ def relax_loop(objects, sync_wall, first_note_ms, rate, mode="perfect"):
     imperfect = (mode == "imperfect")
     rng = random.Random()
 
-    # Imperfect mode parameters (tune these to taste)
-    MISS_CHANCE          = 0.08   # 8% chance to skip a tap entirely
-    LATE_MISS_CHANCE     = 0.04   # 4% chance to release so late it's a miss
-    TIMING_MISS_CHANCE   = 0.06   # 6% chance to hit way early/late
-    HOLD_MESS_CHANCE     = 0.10   # 10% chance to hold way too short or long
-    STREAM_MISS_CLUSTER  = 0.30   # if one stream note is missed, neighbor more likely
-
     for oi, obj in enumerate(objects):
         hit_wall = sync_wall + ((obj["time_ms"]     + GAME_OFFSET_MS) - first_note_ms) / 1000.0 / rate
         end_wall = (sync_wall + ((obj["end_time_ms"] + GAME_OFFSET_MS) - first_note_ms) / 1000.0 / rate
@@ -925,19 +931,53 @@ def relax_loop(objects, sync_wall, first_note_ms, rate, mode="perfect"):
         last_key = key
         key_idx += 1
 
-        # ── Imperfect mode: random misses, timing mess-ups, hold screw-ups ──
+        # ── Imperfect mode (E): difficulty-aware mistakes ──
+        # Easy parts (slow, spaced notes) stay near-perfect.
+        # Hard parts (streams, fast jumps) get more misses/oks.
         press_wall = hit_wall + HIT_BIAS_MS / 1000.0 + jitter / 1000.0
         should_include = True
+
         if imperfect:
-            # Random miss: skip this tap entirely (note is not hit at all)
-            if rng.random() < MISS_CHANCE:
+            # Compute a difficulty score for this note (0.0 = easy, 1.0 = hard)
+            gap = gap_ms if gap_ms is not None else 999
+            dist = dist_osu if 'dist_osu' in locals() else 0.0
+
+            is_stream = gap < 100.0
+            is_fast_jump = dist > 150.0 and gap < 200.0
+
+            diff = 0.0
+            if is_stream:
+                diff = max(diff, 0.6)
+            if is_fast_jump:
+                diff = max(diff, 0.5)
+            if gap < 60.0:
+                diff = max(diff, 0.8)
+            if gap < 40.0:
+                diff = max(diff, 1.0)
+
+            # Scale probabilities by difficulty
+            mult = 1.0 + diff * 3.0
+            if is_stream:
+                mult *= IMPERFECT_STREAM_MULT
+            if is_fast_jump:
+                mult *= IMPERFECT_JUMP_MULT
+
+            miss_chance = min(IMPERFECT_BASE_MISS_CHANCE * mult,
+                              IMPERFECT_MAX_MISS_CHANCE)
+            timing_chance = min(IMPERFECT_BASE_TIMING_CHANCE * mult, 0.25)
+            hold_chance = min(IMPERFECT_BASE_HOLD_CHANCE * mult, 0.30)
+
+            # Random miss: skip this tap entirely
+            if rng.random() < miss_chance:
                 should_include = False
-            # Random timing mess-up: hit way early or way late
-            elif rng.random() < TIMING_MISS_CHANCE:
-                press_wall += rng.uniform(-0.120, 0.120)   # ±120 ms
-            # Random hold mess-up: hold way too short or way too long
-            if hold_ms is not None and rng.random() < HOLD_MESS_CHANCE:
-                hold_ms = rng.choice([15.0, 300.0, 600.0])   # too short or way too long
+            # Random timing mess-up: hit early or late
+            elif rng.random() < timing_chance:
+                press_wall += rng.uniform(-IMPERFECT_TIMING_MAX_MS,
+                                          IMPERFECT_TIMING_MAX_MS) / 1000.0
+            # Random hold mess-up
+            if hold_ms is not None and rng.random() < hold_chance:
+                hold_ms = rng.choice([IMPERFECT_HOLD_SHORT_MS,
+                                      IMPERFECT_HOLD_LONG_MS])
 
         if should_include:
             keys.append((
