@@ -9,7 +9,6 @@
 ::   W = stop the bot
 :: ================================================================
 
-@echo off
 setlocal enabledelayedexpansion
 
 echo ============================================
@@ -20,12 +19,12 @@ echo.
 :: --- Auto-detect osu!lazer ---
 set "OSU_EXE="
 for %%p in (
-    "%LOCALAPPDATA%\osulazer\osu!.exe"
-    "%LOCALAPPDATA%\osulazer\current\osu!.exe"
-    "%ProgramFiles%\osu!\osu!.exe"
-    "%ProgramFiles(x86)%\osu!\osu!.exe"
-    "%USERPROFILE%\osu!\osu!.exe"
-    "C:\osu!\osu!.exe"
+    "!LOCALAPPDATA!\osulazer\osu^!.exe"
+    "!LOCALAPPDATA!\osulazer\current\osu^!.exe"
+    "%ProgramFiles%\osu!\osu^!.exe"
+    "%ProgramFiles(x86)%\osu!\osu^!.exe"
+    "!USERPROFILE!\osu!\osu^!.exe"
+    "C:\osu!\osu^!.exe"
 ) do (
     if exist "%%p" (
         set "OSU_EXE=%%p"
@@ -33,8 +32,7 @@ for %%p in (
     )
 )
 
-:osu_not_found
-echo [!] Could not find osu!.exe automatically.
+echo [!] Could not find osu^!.exe automatically.
 echo     Please edit launch_glide.bat and set OSU_EXE to your osu!lazer path.
 pause
 exit /b 1
@@ -45,11 +43,11 @@ echo [*] Found osu! at %OSU_EXE%
 :: --- Auto-detect Tosu ---
 set "TOSU_EXE="
 for %%p in (
-    "%USERPROFILE%\Downloads\tosu\tosu.exe"
-    "%LOCALAPPDATA%\Programs\tosu\tosu.exe"
+    "!USERPROFILE!\Downloads\tosu\tosu.exe"
+    "!LOCALAPPDATA!\Programs\tosu\tosu.exe"
     "%ProgramFiles%\tosu\tosu.exe"
     "%ProgramFiles(x86)%\tosu\tosu.exe"
-    "%USERPROFILE%\tosu\tosu.exe"
+    "!USERPROFILE!\tosu\tosu.exe"
     "C:\tosu\tosu.exe"
     "%CD%\tosu.exe"
 ) do (
@@ -125,3 +123,4 @@ echo      - press E for IMPERFECT mode (random misses/mess-ups)
 echo   3. Press W to stop at any time
 echo ============================================
 pause
+
