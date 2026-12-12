@@ -81,7 +81,7 @@ echo [OK] Tosu is ready.
 :: --- 4. Start Glide ---
 echo [*] Starting Glide for osu!lazer...
 cd /d "%GLIDE_DIR%"
-start pythonw "%GLIDE_EXE%"
+start python "%GLIDE_EXE%"
 
 echo.
 echo ============================================
