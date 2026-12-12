@@ -876,7 +876,49 @@ def relax_loop(objects, sync_wall, first_note_ms, rate, mode="perfect"):
                     if obj["end_time_ms"] is not None else None)
 
         tx, ty = osu_to_screen(obj["x"], obj["y"])
-        moves.append((hit_wall, tx, ty))
+
+        # ── Imperfect mode (E): aiming miss ──
+        # Cursor aims off-target at note time, then micro-adjusts to the note.
+        # More likely on hard parts (streams, fast jumps).
+        aim_miss = False
+        aim_offset_x = aim_offset_y = 0.0
+        if imperfect:
+            gap_ms = (obj["time_ms"] - prev_time) if prev_time is not None else None
+            # Track previous note position for distance calc
+            if 'prev_note_tx' not in locals():
+                prev_note_tx, prev_note_ty = tx, ty
+            gap = gap_ms if gap_ms is not None else 999
+            dist_screen = math.hypot(tx - prev_note_tx, ty - prev_note_ty)
+            prev_note_tx, prev_note_ty = tx, ty
+
+            is_stream = gap < 100.0
+            is_fast_jump = dist_screen > 150.0 and gap < 200.0
+
+            diff = 0.0
+            if is_stream:
+                diff = max(diff, 0.6)
+            if is_fast_jump:
+                diff = max(diff, 0.5)
+            if gap < 60.0:
+                diff = max(diff, 0.8)
+            if gap < 40.0:
+                diff = max(diff, 1.0)
+
+            aim_miss_chance = 0.02 + diff * 0.10   # 2% easy → 12% hard
+            aim_miss_chance = min(aim_miss_chance, 0.20)
+
+            if rng.random() < aim_miss_chance:
+                aim_miss = True
+                aim_offset_x = rng.uniform(-20, 20)
+                aim_offset_y = rng.uniform(-20, 20)
+
+        if aim_miss:
+            # Cursor aims off-target when key is pressed → miss/ok
+            moves.append((hit_wall, tx + aim_offset_x, ty + aim_offset_y))
+            # Micro-adjust to actual note position shortly after
+            moves.append((hit_wall + 0.035, tx, ty))
+        else:
+            moves.append((hit_wall, tx, ty))
 
         # ── Spinner ──────────────────────────────────────────────────────────
         if obj["is_spinner"] and end_wall:
