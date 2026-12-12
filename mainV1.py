@@ -24,6 +24,7 @@ ULONG_PTR = ctypes.c_ulonglong if ctypes.sizeof(ctypes.c_void_p) == 8 else ctype
 # Press Q to arm before starting a map; W stops the bot.
 SYNC_HOTKEY = "q"
 STOP_HOTKEY = "w"
+IMPERFECT_HOTKEY = "e"
 CLICK_KEYS = ["z", "x"]
 AUTO_START = True
 
@@ -808,6 +809,8 @@ _state = {
     # v2 auto-start fields
     "_auto_started": False,
     "_manual_armed": False,
+    # run mode: "perfect" (Q) or "imperfect" (E)
+    "mode":          "perfect",
 }
 
 
@@ -838,7 +841,7 @@ def set_state(updates):
 #     arc is suppressed for short gaps (ARC_STREAM_THRESH_PX)
 # ─────────────────────────────────────────────────────────────────────────────
 
-def relax_loop(objects, sync_wall, first_note_ms, rate):
+def relax_loop(objects, sync_wall, first_note_ms, rate, mode="perfect"):
     stop_event = get_state("stop_event")
     stop_event.clear()
 
@@ -850,6 +853,16 @@ def relax_loop(objects, sync_wall, first_note_ms, rate):
     key_idx   = 0
     prev_time = None
     last_key  = None
+
+    imperfect = (mode == "imperfect")
+    rng = random.Random()
+
+    # Imperfect mode parameters (tune these to taste)
+    MISS_CHANCE          = 0.08   # 8% chance to skip a tap entirely
+    LATE_MISS_CHANCE     = 0.04   # 4% chance to release so late it's a miss
+    TIMING_MISS_CHANCE   = 0.06   # 6% chance to hit way early/late
+    HOLD_MESS_CHANCE     = 0.10   # 10% chance to hold way too short or long
+    STREAM_MISS_CLUSTER  = 0.30   # if one stream note is missed, neighbor more likely
 
     for oi, obj in enumerate(objects):
         hit_wall = sync_wall + ((obj["time_ms"]     + GAME_OFFSET_MS) - first_note_ms) / 1000.0 / rate
@@ -912,12 +925,27 @@ def relax_loop(objects, sync_wall, first_note_ms, rate):
         last_key = key
         key_idx += 1
 
-        keys.append((
-            hit_wall + HIT_BIAS_MS / 1000.0 + jitter / 1000.0,
-            end_wall, key,
-            obj["is_spinner"], obj["is_slider"],
-            tx, ty, hold_ms,
-        ))
+        # ── Imperfect mode: random misses, timing mess-ups, hold screw-ups ──
+        press_wall = hit_wall + HIT_BIAS_MS / 1000.0 + jitter / 1000.0
+        should_include = True
+        if imperfect:
+            # Random miss: skip this tap entirely (note is not hit at all)
+            if rng.random() < MISS_CHANCE:
+                should_include = False
+            # Random timing mess-up: hit way early or way late
+            elif rng.random() < TIMING_MISS_CHANCE:
+                press_wall += rng.uniform(-0.120, 0.120)   # ±120 ms
+            # Random hold mess-up: hold way too short or way too long
+            if hold_ms is not None and rng.random() < HOLD_MESS_CHANCE:
+                hold_ms = rng.choice([15.0, 300.0, 600.0])   # too short or way too long
+
+        if should_include:
+            keys.append((
+                press_wall,
+                end_wall, key,
+                obj["is_spinner"], obj["is_slider"],
+                tx, ty, hold_ms,
+            ))
 
     # Sort moves by time (slider waypoints interleave with note waypoints)
     moves.sort(key=lambda m: m[0])
@@ -1153,7 +1181,7 @@ def relax_loop(objects, sync_wall, first_note_ms, rate):
 
 # ─────────────────────────── Hotkeys ─────────────────────────────────────────
 
-def _do_sync():
+def _do_sync(mode="perfect"):
     """Shared sync logic: stop current run, start fresh from first note."""
     hit_objects = get_state("hit_objects")
     if not hit_objects:
@@ -1167,19 +1195,30 @@ def _do_sync():
     stop_event.clear()
     first = hit_objects[0]["time_ms"]
     rate  = get_state("speed_change")
-    print(f"[relax] Synced! {len(hit_objects)} objects, first note @ {first}ms, rate={rate}x")
+    print(f"[relax] Synced! {len(hit_objects)} objects, first note @ {first}ms, rate={rate}x, mode={mode}")
     t = threading.Thread(target=relax_loop,
-                         args=(hit_objects, time.perf_counter(), first, rate),
+                         args=(hit_objects, time.perf_counter(), first, rate, mode),
                          daemon=True)
-    set_state({"relax_thread": t})
+    set_state({"relax_thread": t, "mode": mode})
     t.start()
 
 
 def on_sync():
+    """Q: perfect mode — bot plays as accurately as possible."""
     with state_lock:
         _state["_manual_armed"] = True
         _state["_auto_started"] = False
-    print("[relax] Armed — waiting for a valid Tosu clock and beatmap...")
+    _do_sync("perfect")
+    print("[relax] Armed PERFECT mode — Q to sync")
+
+
+def on_sync_imperfect():
+    """E: imperfect mode — random misses, timing mess-ups, different every run."""
+    with state_lock:
+        _state["_manual_armed"] = True
+        _state["_auto_started"] = False
+    _do_sync("imperfect")
+    print("[relax] Armed IMPERFECT mode — E to sync (random misses, timing, holds)")
 
 
 def on_stop():
@@ -1339,10 +1378,12 @@ if __name__ == "__main__":
     print(f"[startup] {RELEASE_NAME} v{RELEASE_VERSION} loaded.")
     print("[setup] First, check/edit the settings at the top of mainV1.py. "
           "Sync may not be exact; adjust GAME_OFFSET_MS per song if needed.")
-    print(f"[relax] Press [{SYNC_HOTKEY.upper()}] when the music starts to start; "
+    print(f"[relax] Press [{SYNC_HOTKEY.upper()}] for perfect mode, "
+          f"[{IMPERFECT_HOTKEY.upper()}] for imperfect mode; "
           f"press [{STOP_HOTKEY.upper()}] to cancel or stop.")
 
     keyboard.add_hotkey(SYNC_HOTKEY, on_sync)
+    keyboard.add_hotkey(IMPERFECT_HOTKEY, on_sync_imperfect)
     keyboard.add_hotkey(STOP_HOTKEY, on_stop)
     start_ws()
     print("[relax] Waiting for tosu...")

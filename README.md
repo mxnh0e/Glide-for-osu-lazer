@@ -54,8 +54,21 @@ Edit the constants near the top of `mainV1.py`:
 
 |Key|Action|
 |---|------|
-|Q|Arm / sync when the song starts|
+|Q|Arm / sync in **perfect mode** — bot plays as accurately as possible|
+|E|Arm / sync in **imperfect mode** — random misses, timing mess-ups, hold screw-ups; different every run|
 |W|Cancel or stop the run|
+
+### Two modes
+
+**Perfect mode (Q):** The bot hits every note within its hit window, with tight humanized timing. Use this when you want the bot to play reliably.
+
+**Imperfect mode (E):** The bot intentionally plays like an unreliable human:
+- ~8% chance to skip any tap entirely (complete miss)
+- ~6% chance to hit way early or late (±120 ms)
+- ~10% chance to hold a key way too short or way too long
+- Results are random and different every run — one time you might get 104 great / 275 ok / 20 miss, another time you could fail the map entirely
+
+This mode is for testing, practice against inconsistency, or just chaos.
 
 The bot reads hit objects from Tosu, so Tosu must be able to find your selected `.osu` file in your songs folder.
 

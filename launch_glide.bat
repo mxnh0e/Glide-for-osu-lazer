@@ -72,7 +72,9 @@ echo   - Glide for osu!lazer : running (mainV1.py)
 echo.
 echo  NEXT STEP:
 echo   1. Load a map in osu!
-echo   2. When the music starts, press Q to arm/sync
+echo   2. When the music starts:
+echo      - press Q for PERFECT mode (accurate)
+echo      - press E for IMPERFECT mode (random misses/mess-ups)
 echo   3. Press W to stop at any time
 echo ============================================
 pause
