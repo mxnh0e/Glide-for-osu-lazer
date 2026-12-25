@@ -1,0 +1,13 @@
+packages:
+  - packages/*
+allowBuilds:
+  '@parcel/watcher': false
+  electron: true
+  electron-winstaller: false
+  esbuild: true
+minimumReleaseAgeExclude:
+  - electron@43.9.2
+  - node-gyp@13.2.0
+  - sass@1.109.0
+overrides:
+  tar: ^8.1.5

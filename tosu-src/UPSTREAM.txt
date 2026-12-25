@@ -1,0 +1,9 @@
+Tosu source copy, version 4.27.0.
+
+Upstream: https://github.com/tosuapp/tosu
+Commit:   6eff56c505dd21425578520ceb73679bc2c88311 (2026-12-24, "Merge pull request #757 from tosuapp/update/offsets-2026.1223.1")
+License:  GPL-3.0 (see LICENSE)
+
+The compiled engine of this source is embedded in Glide at
+glide-rs/crates/glide-app/assets/tosu.exe and is started by glide.exe
+(see glide-rs/crates/glide-app/src/tosu_bundle.rs).

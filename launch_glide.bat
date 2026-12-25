@@ -1,15 +1,17 @@
 @echo off
 :: ================================================================
-:: Glide for osu!lazer - one-click launcher
+:: Glide for osu!lazer - one-click launcher (Rust rebuild)
 ::
-:: EDIT THESE PATHS if your install is elsewhere:
+:: Tosu is built into glide.exe: when nothing answers on port 24050,
+:: glide.exe unpacks its built-in Tosu and starts it by itself.
+::
+:: EDIT THIS PATH if your install is elsewhere:
 ::   OSU_EXE    -> your osu!.exe  (known: C:\Users\apurv\AppData\Local\osulazer\osu!.exe)
-::   TOSU_EXE   -> your tosu.exe  (known: C:\Users\apurv\Downloads\tosu\tosu.exe)
 ::
-:: Controls in-game:
-::   Q = PERFECT mode (bot plays accurately)
-::   E = IMPERFECT mode (random misses / timing mess-ups)
+:: Controls:
+::   Q = start the bot (perfect run, or the exact counts entered in Glide)
 ::   W = stop the bot
+::   F8 = show / hide the click-through overlay (also the Overlay button)
 :: ================================================================
 
 setlocal disabledelayedexpansion
@@ -21,7 +23,6 @@ echo.
 
 :: --- Paths (edit if needed) ---
 set "OSU_EXE=C:\Users\apurv\AppData\Local\osulazer\osu!.exe"
-set "TOSU_EXE=C:\Users\apurv\Downloads\tosu\tosu.exe"
 
 if not exist "%OSU_EXE%" (
     echo [X] osu!.exe not found at:
@@ -33,69 +34,47 @@ if not exist "%OSU_EXE%" (
 )
 echo [OK] Found osu! at %OSU_EXE%
 
-if not exist "%TOSU_EXE%" (
-    echo [X] Tosu not found at:
-    echo     %TOSU_EXE%
+set "GLIDE_EXE=%~dp0glide-rs\target\release\glide.exe"
+
+if not exist "%GLIDE_EXE%" (
+    echo [X] glide.exe not found at:
+    echo     %GLIDE_EXE%
     echo.
-    echo     Download Tosu: https://github.com/tosuapp/tosu/releases
-    echo     Then edit launch_glide.bat and fix TOSU_EXE.
+    echo     Build it first:
+    echo       cd /d "%~dp0glide-rs"
+    echo       cargo build --release -p glide-app
     pause
     exit /b 1
 )
-echo [OK] Found Tosu at %TOSU_EXE%
+echo [OK] Found Glide at %GLIDE_EXE%
 
-set "GLIDE_DIR=%~dp0"
-set "GLIDE_EXE=mainV1.py"
-
-if not exist "%GLIDE_DIR%%GLIDE_EXE%" (
-    echo [X] mainV1.py not found next to this launcher.
-    pause
-    exit /b 1
+:: --- 1. Start osu! (skip if it is already running) ---
+tasklist /FI "IMAGENAME eq osu!.exe" 2>nul | find /I "osu!.exe" >nul
+if errorlevel 1 (
+    echo [*] Starting osu!...
+    start "" "%OSU_EXE%"
+) else (
+    echo [OK] osu! is already running.
 )
 
-:: --- 1. Start osu! ---
-echo [*] Starting osu!...
-start "" "%OSU_EXE%"
-
-:: --- 2. Start Tosu ---
-echo [*] Starting Tosu (WebSocket on localhost:24050)...
-start "" "%TOSU_EXE%"
-
-:: --- 3. Wait for Tosu WebSocket ---
-echo [*] Waiting for Tosu to be ready (localhost:24050)...
-for /L %%i in (1,1,40) do (
-    curl -s http://127.0.0.1:24050/ >nul 2>&1
-    if errorlevel 0 (
-        goto :tosu_ready
-    )
-    timeout /t 1 >nul
-)
-echo [X] Tosu did not respond on port 24050 after 40 seconds.
-echo     Make sure Tosu is running and its WebSocket is enabled.
-pause
-exit /b 1
-
-:tosu_ready
-echo [OK] Tosu is ready.
-
-:: --- 4. Start Glide ---
+:: --- 2. Start Glide (it starts its built-in Tosu on localhost:24050 when needed) ---
 echo [*] Starting Glide for osu!lazer...
-cd /d "%GLIDE_DIR%"
-start python "%GLIDE_EXE%"
+cd /d "%~dp0"
+start "" "%GLIDE_EXE%"
 
 echo.
 echo ============================================
 echo  All started!
-echo   - osu!            : running
-echo   - Tosu           : running (localhost:24050)
-echo   - Glide for osu!lazer : running (mainV1.py)
+echo   - osu!                : running
+echo   - Glide for osu!lazer : running (glide.exe, Tosu built in)
 echo.
 echo  NEXT STEP:
-echo   1. Load a map in osu!
-echo   2. When the music starts:
-echo      - press Q for PERFECT mode (accurate)
-echo      - press E for IMPERFECT mode (random misses/mess-ups)
-echo   3. Press W to stop at any time
+echo   1. Pick osu!, osu!taiko, osu!catch or osu!mania with the tabs on
+echo      the left of Glide, then hover a map in osu!.
+echo   2. Optional: type the target counts in Glide to preview
+echo      accuracy, PP and grade. Blank = perfect run.
+echo   3. In osu!, when the music starts press Q to start the bot
+echo      (W stops it at any time).
+echo   4. F8 shows / hides the click-through overlay (left side).
 echo ============================================
 pause
-

@@ -1,0 +1,61 @@
+{
+  "author": {
+    "name": "Mikhail Babynichev",
+    "email": "i@kotrik.ru",
+    "url": "https://kotrik.ru/"
+  },
+  "license": "GPL-3.0",
+  "version": "4.27.0",
+  "packageManager": "pnpm@12.28.0",
+  "scripts": {
+    "prepare": "husky install",
+    "start": "pnpm run -C packages/tosu run:dev",
+    "watch": "pnpm run -C packages/tosu watch",
+    "build:win": "pnpm run -C packages/tosu compile:win",
+    "build:linux": "pnpm run -C packages/tosu compile:linux",
+    "build:overlay": "pnpm run -C \"packages/ingame-overlay\" dist",
+    "release": "commit-and-tag-version",
+    "prettier:fix": "prettier --write \"**/*.{js,jsx,ts,tsx,css}\"",
+    "prettier:ci": "prettier --check \"**/*.{js,jsx,ts,tsx,css}\"",
+    "lint:ci": "eslint --ext .ts,.d.ts .",
+    "lint:fix": "eslint --fix --ext .ts,.d.ts ."
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.7",
+    "@eslint/js": "^9.39.5",
+    "@trivago/prettier-plugin-sort-imports": "^5.2.2",
+    "@types/node": "^24.19.4",
+    "@typescript-eslint/eslint-plugin": "^8.75.0",
+    "@typescript-eslint/parser": "^8.75.0",
+    "commit-and-tag-version": "^13.6.0",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-config-standard": "^17.1.0",
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-n": "^17.23.1",
+    "eslint-plugin-prettier": "^5.5.7",
+    "eslint-plugin-promise": "^7.2.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.5.2",
+    "prettier": "^3.10.2",
+    "tsconfig-paths": "^4.2.0",
+    "typescript": "^6.0.3"
+  },
+  "lint-staged": {
+    "**/*.{js,ts}": [
+      "pnpm run prettier:fix",
+      "pnpm run lint:fix"
+    ]
+  },
+  "homepage": "https://github.com/tosuapp/tosu#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tosuapp/tosu.git"
+  },
+  "bugs": {
+    "url": "https://github.com/tosuapp/tosu/issues"
+  },
+  "engines": {
+    "node": ">=24.24.0 <25.0.0"
+  }
+}
